@@ -1,0 +1,33 @@
+services:
+  task-service:
+    build:
+      context: ./grpc-basics
+      dockerfile: Dockerfile
+    networks:
+      - grpc-net
+
+  user-service:
+    build:
+      context: ./user-service
+      dockerfile: Dockerfile
+    networks:
+      - grpc-net
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: ./api-gateway/Dockerfile
+    depends_on:
+      - task-service
+      - user-service
+    networks:
+      - grpc-net
+    ports:
+      - "8080:8080"
+    environment:
+      TASK_SERVICE_ADDR: task-service:50051
+      USER_SERVICE_ADDR: user-service:50052
+
+networks:
+  grpc-net:
+    driver: bridge
