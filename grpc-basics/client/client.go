@@ -1,3 +1,6 @@
+//go:build ignore
+
+// Earlier minimal client, kept for reference. Run directly: go run client/client.go
 package main
 
 import (
@@ -34,7 +37,7 @@ func main() {
 	log.Printf("Created task: %v", createResp.Task)
 
 	//List Task
-	listResp, err := client.ListTask(ctx, &pb.ListTaskRequest{})
+	listResp, err := client.ListTasks(ctx, &pb.ListTasksRequest{})
 
 	if err != nil {
 		log.Fatalf("could not list tasks: %v", err)

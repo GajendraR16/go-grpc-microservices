@@ -149,7 +149,9 @@ func jsonHandler(w http.ResponseWriter, code int, data any) {
 }
 
 func writeProto(w http.ResponseWriter, code int, msg proto.Message) {
-	b, err := protojson.Marshal(msg)
+	// UseProtoNames keeps snake_case field names (created_at, user_id), matching
+	// the encoding/json output of the list and detail endpoints.
+	b, err := protojson.MarshalOptions{UseProtoNames: true}.Marshal(msg)
 	if err != nil {
 		jsonError(w, "failed to encode response", http.StatusInternalServerError, err)
 		return

@@ -6,11 +6,13 @@ import (
 	"net"
 	"strings"
 	"sync"
+	"time"
 
 	pb "user-service/proto"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 )
 
@@ -79,12 +81,14 @@ func loggingInterceptor(
 	info *grpc.UnaryServerInfo,
 	handler grpc.UnaryHandler,
 ) (interface{}, error) {
-	log.Printf("method=%s", info.FullMethod)
-
+	start := time.Now()
 	resp, err := handler(ctx, req)
+	duration := time.Since(start)
 
 	if err != nil {
-		log.Printf("method=%s error=%v", info.FullMethod, err)
+		log.Printf("method=%s duration=%v error=%v", info.FullMethod, duration, err)
+	} else {
+		log.Printf("method=%s duration=%v", info.FullMethod, duration)
 	}
 
 	return resp, err
@@ -104,6 +108,7 @@ func main() {
 		users:  make(map[int32]*pb.User),
 		nextID: 1,
 	})
+	reflection.Register(server)
 
 	log.Println("gRPC server listening on :50052")
 

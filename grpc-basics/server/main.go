@@ -10,8 +10,17 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 )
+
+// snapshot returns a copy of a stored task. Responses are serialized after the
+// handler returns and the mutex is released, so returning the stored pointer
+// would let a concurrent CompleteTask modify it mid-serialization.
+func snapshot(task *pb.Task) *pb.Task {
+	return proto.Clone(task).(*pb.Task)
+}
 
 type taskServer struct {
 	pb.UnimplementedTaskServiceServer
@@ -60,7 +69,7 @@ func (s *taskServer) CreateTask(ctx context.Context, req *pb.CreateTaskRequest) 
 
 	log.Printf("Created task: id=%d description=%s", task.Id, task.Description)
 
-	return &pb.CreateTaskResponse{Task: task}, nil
+	return &pb.CreateTaskResponse{Task: snapshot(task)}, nil
 }
 
 func (s *taskServer) GetTask(ctx context.Context, req *pb.GetTaskRequest) (*pb.GetTaskResponse, error) {
@@ -72,7 +81,7 @@ func (s *taskServer) GetTask(ctx context.Context, req *pb.GetTaskRequest) (*pb.G
 		return nil, status.Errorf(codes.NotFound, "task %d not found", req.Id)
 	}
 
-	return &pb.GetTaskResponse{Task: task}, nil
+	return &pb.GetTaskResponse{Task: snapshot(task)}, nil
 }
 
 func (s *taskServer) ListTasks(ctx context.Context, req *pb.ListTasksRequest) (*pb.ListTasksResponse, error) {
@@ -81,7 +90,7 @@ func (s *taskServer) ListTasks(ctx context.Context, req *pb.ListTasksRequest) (*
 
 	tasks := make([]*pb.Task, 0, len(s.tasks))
 	for _, task := range s.tasks {
-		tasks = append(tasks, task)
+		tasks = append(tasks, snapshot(task))
 	}
 
 	return &pb.ListTasksResponse{Tasks: tasks}, nil
@@ -99,7 +108,7 @@ func (s *taskServer) CompleteTask(ctx context.Context, req *pb.CompleteTaskReque
 	task.Completed = true
 	task.CompletedAt = time.Now().Format(time.RFC3339)
 
-	return &pb.CompleteTaskResponse{Task: task}, nil
+	return &pb.CompleteTaskResponse{Task: snapshot(task)}, nil
 }
 
 func main() {
@@ -110,6 +119,7 @@ func main() {
 
 	grpcServer := grpc.NewServer(grpc.UnaryInterceptor(loggingUnaryInterceptor))
 	pb.RegisterTaskServiceServer(grpcServer, newTaskServer())
+	reflection.Register(grpcServer)
 
 	log.Println("gRPC server listening on :50051")
 	if err := grpcServer.Serve(lis); err != nil {

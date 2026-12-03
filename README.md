@@ -107,6 +107,16 @@ The services will listen on:
 | Task gRPC service | `localhost:50051` |
 | User gRPC service | `localhost:50052` |
 
+### Run with Docker Compose
+
+From the repository root:
+
+```bash
+docker compose up --build
+```
+
+This builds and starts all three services on the `grpc-net` network. Only the gateway is published to the host, on `http://localhost:8080`; the gRPC ports are reachable only inside the network, so use the local run above for Evans. Stop everything with `docker compose down`. Add `sudo` before `docker` if your Docker setup requires it.
+
 ### Run individual Docker images
 
 Build the images from the repository root:
@@ -208,7 +218,7 @@ API Gateway (:8080)
     └── gRPC UserClient ─────> User Service (:50052)
 ```
 
-The gateway validates task ownership by calling `GetUser`, creates or retrieves tasks through the task service, and combines task and user data in list and detail responses.
+The gateway checks that the user exists (via `GetUser`) before creating a task, creates or retrieves tasks through the task service, and combines task and user data in list and detail responses.
 
 ## Protocol Buffer Generation
 
@@ -305,9 +315,7 @@ Remove generated binaries after validation if they are written into the reposito
 ## Known Limitations
 
 - The services use in-memory storage and are not persisted.
-- The Compose file in `compose.yaml` needs its top-level `networks` section corrected before `docker compose config` or `docker compose up` can be used.
-- The task module contains duplicate implementation files in `grpc-basics/server/` and `grpc-basics/client/`; run the active files shown in this README unless those experimental files are removed.
-- The user service has no gRPC reflection registration.
+- `grpc-basics/client/client.go` is an earlier example client excluded from builds by a `//go:build ignore` tag; `client/main.go` is the default client.
 - The task service does not expose task deletion or user listing through the REST gateway.
 - There is no authentication, authorization, TLS, or production database.
 - IDs and state are process-local and do not survive restarts.
